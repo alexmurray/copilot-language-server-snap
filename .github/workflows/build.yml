@@ -28,13 +28,14 @@ jobs:
       - name: Install image-garden
         run: |
           sudo snap install image-garden+spread
+          echo /snap/bin >> "$GITHUB_PATH"
           if [ -e /dev/kvm ]; then
             sudo snap connect image-garden:kvm
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
 
       - name: Run Spread tests
-        run: 'spread -v garden:'
+        run: 'snap run image-garden.spread -v garden:'
 
       - uses: actions/upload-artifact@v7
         with:
