@@ -1,22 +1,58 @@
 project: copilot-language-server
+path: /home/ubuntu/copilot-language-server
 
 backends:
-  craft:
-    type: craft
-    # in CI only the system matching the runner is used
+  garden:
+    type: adhoc
+    allocate: |
+      if [ -n "${SPREAD_HOST_PATH-}" ]; then
+        PATH="$SPREAD_HOST_PATH"
+      fi
+      exec image-garden allocate --spread "$SPREAD_SYSTEM"."$(uname -m)"
+    discard: |
+      if [ -n "${SPREAD_HOST_PATH-}" ]; then
+        PATH="$SPREAD_HOST_PATH"
+      fi
+      exec image-garden discard "$SPREAD_SYSTEM_ADDRESS"
     systems:
-      - ubuntu-24.04
-      - ubuntu-26.04
+      - ubuntu-cloud-24.04:
+          username: ubuntu
+          password: ubuntu
+      - ubuntu-cloud-26.04:
+          username: ubuntu
+          password: ubuntu
 
 suites:
   spread/general/:
     summary: General integration tests
     prepare: |
-      snap install "$CRAFT_ARTIFACT" --dangerous
+      artifact=
+      for candidate in "$SPREAD_PATH"/copilot-language-server_*.snap; do
+        if [ -f "$candidate" ] && { [ -z "$artifact" ] || [ "$candidate" -nt "$artifact" ]; }; then
+          artifact=$candidate
+        fi
+      done
+      if [ -z "$artifact" ]; then
+        echo "Run snapcraft pack before running Spread." >&2
+        exit 1
+      fi
+      sudo snap wait system seed.loaded
+      sudo snap install "$artifact" --dangerous
     restore: |
-      snap remove copilot-language-server --purge --terminate
+      sudo snap remove copilot-language-server --purge --terminate
 
 exclude:
   - .git
+  - .github
+  - .image-garden
+  - .spread-reuse*.yaml
+  - "*.qcow2"
+  - "*.img"
+  - "*.iso"
+  - "*.log"
+  - "*.run"
+  - "*.user-data"
+  - "*.meta-data"
+  - "*.lock"
 
 kill-timeout: 1h
