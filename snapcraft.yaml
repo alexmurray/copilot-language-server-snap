@@ -1,5 +1,5 @@
 name: copilot-language-server
-base: core24
+base: core26
 version: 1.579.0
 summary: Github Copilot Language Server
 description: |
@@ -12,7 +12,7 @@ description: |
 
 grade: stable
 confinement: strict
-license: Proprietary
+license: proprietary
 
 apps:
   copilot-language-server:
